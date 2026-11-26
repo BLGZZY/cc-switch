@@ -104,7 +104,7 @@ fn sync_from_database(db: &Database, source: &Connection) -> Result<SessionSyncR
             .or_insert_with(|| find_model_pricing(&tx, &model));
         let cost = price
             .as_ref()
-            .map(|price| CostCalculator::calculate(&usage, price, Decimal::ONE));
+            .map(|price| CostCalculator::calculate_for_app("zcode", &usage, price, Decimal::ONE));
         let status_code = match status.as_str() {
             "completed" => 200,
             "cancelled" => 499,
