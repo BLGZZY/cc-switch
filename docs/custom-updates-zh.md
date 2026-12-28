@@ -4,6 +4,25 @@
 
 菜单栏保持 13pt、居中、左右各 2pt。更新助手本身也包含在定制补丁里，因此新版仍使用这一更新流程。
 
+## 定制内容
+
+定制补丁只包含官方没有的两部分：macOS 菜单栏额度百分比标题（`src-tauri/src/tray.rs` 和托盘模板图标），以及更新助手本身（`scripts/custom_updater.py`、`commands/custom_updater.rs`、“关于”页的更新入口和各语言文案）。补丁越小，新版越容易自动打上。
+
+ZCode 用量导入曾经也是定制，官方 v4.0.63 起已内置（`feat(zcode): add ZCode agent support`），定制分支在适配 v4.0.63 时改用官方实现，不再携带自己的导入器，否则同一请求会导入两遍。两者账本键格式不同（定制版 `zcode:<id>`，官方 `zcode_session:<id>`），从 v4.0.42 及更早的定制版升级时，需在新版本**首次同步前**给账本补上新格式的键，否则官方导入器会把历史记录全部重导。
+
+补键只追加、不改名：旧键留着，旧版认得出自己导过的记录；同一语句可以重复执行。放在退出旧版之后、启动新版之前最稳妥，这样旧版在编译期间新导入的记录也覆盖得到：
+
+```sh
+sqlite3 "$HOME/.cc-switch/cc-switch.db" ".timeout 10000" "
+INSERT OR IGNORE INTO session_usage_dedup (data_source, request_id, semantic_id, has_entry_id)
+SELECT 'zcode_session', 'zcode_session:' || substr(request_id, 7),
+       'zcode_session:' || substr(semantic_id, 7), has_entry_id
+  FROM session_usage_dedup
+ WHERE data_source = 'zcode_session' AND request_id LIKE 'zcode:%';"
+```
+
+执行前先用 `sqlite3 "$HOME/.cc-switch/cc-switch.db" \".backup '<备份路径>'\"` 留一份副本（在线备份，应用开着也能用）。
+
 补丁冲突、依赖缺失、构建或校验失败时停止；不会回退安装官方原版。源码工作区和账号配置不参与应用替换。安装失败会恢复原应用。新版本自身的运行兼容性仍需更新后检查。
 
 ## 日常操作
@@ -34,7 +53,7 @@ config.parent.mkdir(parents=True, exist_ok=True)
 config.write_text(json.dumps({
     "schema_version": 1,
     "source_repo": str(Path.cwd()),
-    "base_ref": "aa4a8c63365d1d3ed2eb27872a7da6a0709d0629",
+    "base_ref": "8bd49eb5993e3e291353d111dc171e35b515ff4c",
     "custom_ref": "refs/heads/codex/macos-quota-tray"
 }, indent=2) + "\n")
 config.chmod(0o600)

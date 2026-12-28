@@ -5,6 +5,7 @@ import {
   ExternalLink,
   Github,
   Globe,
+  GraduationCap,
   Info,
   Loader2,
   RefreshCw,
@@ -21,6 +22,7 @@ import { providersApi, settingsApi } from "@/lib/api";
 import { useUpdate } from "@/contexts/UpdateContext";
 import { Badge } from "@/components/ui/badge";
 import { WhatsNewDialog } from "@/components/WhatsNewDialog";
+import { startOnboardingTour } from "@/lib/onboardingTour";
 import { WHATS_NEW_ENTRIES, entriesUpTo } from "@/lib/whatsNew";
 import ccswitchLogo from "@/assets/icons/logo.svg";
 import { extractErrorMessage } from "@/utils/errorUtils";
@@ -46,6 +48,13 @@ function readStarPromptDismissed(): boolean {
     return false;
   }
 }
+
+// 问后端是否走保留定制的更新；后端没有这个命令时得到 `null`。调用放进微任务，
+// 同步抛错（如测试里的简化 mock）和请求被拒绝走同一条路。
+const probeCustomUpdateMode = () =>
+  Promise.resolve()
+    .then(() => settingsApi.customUpdateMode())
+    .catch((): null => null);
 
 /**
  * 设置 → 关于：版本、便携模式、检查更新 / 安装并重启、项目链接。
@@ -105,12 +114,9 @@ export function AboutSection({
   useEffect(() => {
     let active = true;
     let unlisten: (() => void) | undefined;
-    void settingsApi
-      .customUpdateMode()
-      .then((enabled) => {
-        if (active) setCustomUpdate(enabled);
-      })
-      .catch(() => {});
+    void probeCustomUpdateMode().then((enabled) => {
+      if (active && enabled !== null) setCustomUpdate(enabled);
+    });
     void listen<{ stage: string }>("custom-update-progress", ({ payload }) => {
       if (active) setUpdateStage(payload.stage);
     })
@@ -214,8 +220,7 @@ export function AboutSection({
       } catch (error) {
         console.error("[AboutSection] Update failed", error);
         const preserveCustom =
-          customUpdate ||
-          (await settingsApi.customUpdateMode().catch(() => true));
+          customUpdate || (await probeCustomUpdateMode()) !== false;
         toast.error(
           t(
             preserveCustom
@@ -300,7 +305,7 @@ export function AboutSection({
           variant={hasUpdate ? "solid" : "neutral"}
           size="regular"
           onClick={handleCheckUpdate}
-          disabled={isChecking || isDownloading}
+          disabled={isChecking || isDownloading || autoUpdateDownloading}
         >
           {isDownloading ? (
             <>
@@ -310,6 +315,11 @@ export function AboutSection({
                     defaultValue: t("settings.updating"),
                   })
                 : t("settings.updating")}
+            </>
+          ) : autoUpdateDownloading ? (
+            <>
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              {t("autoUpdate.downloadingInline")}
             </>
           ) : hasUpdate ? (
             <>
@@ -435,6 +445,15 @@ export function AboutSection({
             {t("whatsNew.recentTitle")}
           </Button>
         )}
+        <Button
+          type="button"
+          variant="neutral"
+          size="compact"
+          onClick={startOnboardingTour}
+        >
+          <GraduationCap className="h-3.5 w-3.5" />
+          {t("tutorial.open")}
+        </Button>
       </div>
 
       {/* 下载与更新都走 ccswitch.io，用户不再经过仓库页，邀 Star 单独占一行；按钮即 GitHub 入口。

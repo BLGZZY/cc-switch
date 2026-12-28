@@ -1,13 +1,13 @@
 import type { TFunction } from "i18next";
 import { APP_DISPLAY_NAME } from "@/components/shell/AppGlyph";
-import type { DisplayAppId } from "@/components/shell/AppGlyph";
+import type { AppId } from "@/lib/api";
 
 /**
  * 后端给会话日志导入的用量返回的占位供应商名（`usage_stats.rs` 的
  * `provider_name_coalesce`）。这些名字同时是供应商筛选的取值，原样回传后端
  * 精确匹配，所以只在显示时翻译，不能改动传给后端的值。
  */
-const SESSION_PROVIDER_APPS: Record<string, DisplayAppId> = {
+const SESSION_PROVIDER_APPS: Record<string, AppId> = {
   "Claude (Session)": "claude",
   "Codex (Session)": "codex",
   "Gemini (Session)": "gemini",
@@ -19,17 +19,19 @@ const SESSION_PROVIDER_APPS: Record<string, DisplayAppId> = {
   "CodeBuddy (Session)": "codebuddy",
   "Pi (Session)": "pi",
   "Oh My Pi (Session)": "omp",
-  "ZCode (Session)": "zcode",
   "Antigravity (Session)": "agy",
   "Copilot CLI (Session)": "copilot",
   "DeepSeek Harness (Session)": "dsh",
+  "ZCode (Session)": "zcode",
+  "Qoder CLI (Session)": "qoder",
+  "Qoder CLI CN (Session)": "qoder",
 };
 
 /**
  * 同样来自会话日志、但能认出走的是官方账号登录（OAuth）的占位名。
  * DeepSeek Harness 的 Web 与 Desktop 共用一份 DeepSeek 账号登录，用量合并记在 dsh 下。
  */
-const SESSION_ACCOUNT_PROVIDER_APPS: Record<string, DisplayAppId> = {
+const SESSION_ACCOUNT_PROVIDER_APPS: Record<string, AppId> = {
   "DeepSeek Harness (OAuth)": "dsh",
 };
 
