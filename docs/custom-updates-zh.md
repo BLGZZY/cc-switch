@@ -53,7 +53,7 @@ config.parent.mkdir(parents=True, exist_ok=True)
 config.write_text(json.dumps({
     "schema_version": 1,
     "source_repo": str(Path.cwd()),
-    "base_ref": "8bd49eb5993e3e291353d111dc171e35b515ff4c",
+    "base_ref": "a26b7be87f7c848dda55de0a20d80239ed7e8b40",
     "custom_ref": "refs/heads/codex/macos-quota-tray"
 }, indent=2) + "\n")
 config.chmod(0o600)
